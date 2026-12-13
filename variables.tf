@@ -1,9 +1,18 @@
+# Kept only so that a 4.x value fails its validation, and an explicit empty one warns, so nothing
+# reads it.
+# tflint-ignore: terraform_unused_declarations
 variable "authentication_certificates" {
-  description = "v1-style backend authentication certificates keyed by name (kept for completeness; prefer trusted_root_certificates on v2)."
+  description = "Removed in 5.0.0: azurerm 5 dropped the gateway's v1-style authentication_certificate. Kept only so that a 4.x value fails the plan; use trusted_root_certificates instead."
   type = map(object({
     data = string
   }))
-  default = {}
+  default    = {}
+  deprecated = "authentication_certificates was removed in 5.0.0, as azurerm 5 dropped the gateway's authentication_certificate: use trusted_root_certificates, and drop this argument."
+
+  validation {
+    condition     = length(var.authentication_certificates) == 0
+    error_message = "authentication_certificates was removed in 5.0.0 (azurerm 5 dropped authentication_certificate): use trusted_root_certificates, and name them in backend_http_settings[*].trusted_root_certificate_names."
+  }
 }
 
 variable "autoscale_configuration" {
@@ -32,7 +41,9 @@ variable "backend_http_settings" {
     dedicated_backend_connection_enabled = optional(bool)
     sni_name                             = optional(string)
     sni_validation_enabled               = optional(bool)
-    authentication_certificate_names     = optional(list(string), [])
+    # Removed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared keys
+    # without a word, which would plan the backend's authentication certificates for removal.
+    authentication_certificate_names = optional(list(string), [])
     connection_draining = optional(object({
       enabled           = optional(bool, true)
       drain_timeout_sec = optional(number, 60)
@@ -43,6 +54,11 @@ variable "backend_http_settings" {
   validation {
     condition     = alltrue([for s in values(var.backend_http_settings) : contains(["Http", "Https"], s.protocol)])
     error_message = "backend_http_settings protocol must be Http or Https."
+  }
+
+  validation {
+    condition     = alltrue([for s in values(var.backend_http_settings) : length(s.authentication_certificate_names) == 0])
+    error_message = "backend_http_settings[*].authentication_certificate_names was removed in 5.0.0 (azurerm 5 dropped authentication_certificate): use trusted_root_certificate_names, naming entries in trusted_root_certificates."
   }
 
   validation {

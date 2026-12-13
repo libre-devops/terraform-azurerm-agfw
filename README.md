@@ -57,7 +57,7 @@ group is passed by id and parsed.
 ```hcl
 module "agfw" {
   source  = "libre-devops/agfw/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -96,6 +96,24 @@ module "agfw" {
   }
 }
 ```
+
+## Upgrading from 4.x
+
+Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 registers no resource
+providers by default, so the calling stack's provider block should list what it needs, for example
+`resource_providers_to_register = ["Microsoft.Network"]`.
+
+azurerm 5 removed the gateway's v1-style `authentication_certificate`, both the top-level block and
+the one inside `backend_http_settings`. The module's `authentication_certificates` input and
+`backend_http_settings[*].authentication_certificate_names` are still declared, but only to fail the
+plan with a message when set, rather than quietly planning the certificates away. v2 gateways
+validate backends with trusted root certificates: use `trusted_root_certificates` and
+`backend_http_settings[*].trusted_root_certificate_names`.
+
+azurerm 5 also gives the WAF policy's `policy_settings.file_upload_enforcement` a default of `true`
+where 4.x left it to Azure. Azure's own default is `true`, so the module still leaves it unset by
+default; a policy that has file upload enforcement off must now set
+`waf_policy.policy_settings.file_upload_enforcement = false`, or the plan turns it on.
 
 ## Examples
 
@@ -146,15 +164,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -163,17 +181,17 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_application_gateway.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_gateway) | resource |
 | [azurerm_web_application_firewall_policy.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/web_application_firewall_policy) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
-| <a name="input_authentication_certificates"></a> [authentication\_certificates](#input\_authentication\_certificates) | v1-style backend authentication certificates keyed by name (kept for completeness; prefer trusted\_root\_certificates on v2). | <pre>map(object({<br/>    data = string<br/>  }))</pre> | `{}` | no |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_authentication_certificates"></a> [authentication\_certificates](#input\_authentication\_certificates) | Removed in 5.0.0: azurerm 5 dropped the gateway's v1-style authentication\_certificate. Kept only so that a 4.x value fails the plan; use trusted\_root\_certificates instead. | <pre>map(object({<br/>    data = string<br/>  }))</pre> | `{}` | no |
 | <a name="input_autoscale_configuration"></a> [autoscale\_configuration](#input\_autoscale\_configuration) | Autoscale bounds, on by default (0 to 2 capacity units). Ignored when sku.capacity pins a fixed count. | <pre>object({<br/>    min_capacity = optional(number, 0)<br/>    max_capacity = optional(number, 2)<br/>  })</pre> | `{}` | no |
-| <a name="input_backend_http_settings"></a> [backend\_http\_settings](#input\_backend\_http\_settings) | Backend HTTP settings keyed by name. Defaults speak HTTPS to the backend (port 443, protocol Https) with cookie affinity off; probe\_key wires a probe from probes. | <pre>map(object({<br/>    port                                 = optional(number, 443)<br/>    protocol                             = optional(string, "Https")<br/>    cookie_based_affinity                = optional(string, "Disabled")<br/>    affinity_cookie_name                 = optional(string)<br/>    request_timeout                      = optional(number, 30)<br/>    path                                 = optional(string)<br/>    host_name                            = optional(string)<br/>    pick_host_name_from_backend_address  = optional(bool)<br/>    probe_key                            = optional(string)<br/>    trusted_root_certificate_names       = optional(list(string))<br/>    certificate_chain_validation_enabled = optional(bool)<br/>    dedicated_backend_connection_enabled = optional(bool)<br/>    sni_name                             = optional(string)<br/>    sni_validation_enabled               = optional(bool)<br/>    authentication_certificate_names     = optional(list(string), [])<br/>    connection_draining = optional(object({<br/>      enabled           = optional(bool, true)<br/>      drain_timeout_sec = optional(number, 60)<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_backend_http_settings"></a> [backend\_http\_settings](#input\_backend\_http\_settings) | Backend HTTP settings keyed by name. Defaults speak HTTPS to the backend (port 443, protocol Https) with cookie affinity off; probe\_key wires a probe from probes. | <pre>map(object({<br/>    port                                 = optional(number, 443)<br/>    protocol                             = optional(string, "Https")<br/>    cookie_based_affinity                = optional(string, "Disabled")<br/>    affinity_cookie_name                 = optional(string)<br/>    request_timeout                      = optional(number, 30)<br/>    path                                 = optional(string)<br/>    host_name                            = optional(string)<br/>    pick_host_name_from_backend_address  = optional(bool)<br/>    probe_key                            = optional(string)<br/>    trusted_root_certificate_names       = optional(list(string))<br/>    certificate_chain_validation_enabled = optional(bool)<br/>    dedicated_backend_connection_enabled = optional(bool)<br/>    sni_name                             = optional(string)<br/>    sni_validation_enabled               = optional(bool)<br/>    # Removed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared keys<br/>    # without a word, which would plan the backend's authentication certificates for removal.<br/>    authentication_certificate_names = optional(list(string), [])<br/>    connection_draining = optional(object({<br/>      enabled           = optional(bool, true)<br/>      drain_timeout_sec = optional(number, 60)<br/>    }))<br/>  }))</pre> | `{}` | no |
 | <a name="input_backend_pools"></a> [backend\_pools](#input\_backend\_pools) | Backend address pools keyed by pool name: FQDNs, ip addresses, or empty for NIC-attached backends. | <pre>map(object({<br/>    fqdns        = optional(list(string))<br/>    ip_addresses = optional(list(string))<br/>  }))</pre> | `{}` | no |
 | <a name="input_custom_error_configurations"></a> [custom\_error\_configurations](#input\_custom\_error\_configurations) | Gateway-wide custom error pages: status code to a publicly reachable html url. | <pre>list(object({<br/>    status_code           = string<br/>    custom_error_page_url = string<br/>  }))</pre> | `[]` | no |
 | <a name="input_fips_enabled"></a> [fips\_enabled](#input\_fips\_enabled) | Whether FIPS 140-2 mode is enabled. | `bool` | `false` | no |
@@ -208,7 +226,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_backend_address_pools"></a> [backend\_address\_pools](#output\_backend\_address\_pools) | Backend address pools as returned by Azure (names and ids), for NIC association composition. |
 | <a name="output_backend_pool_ids_zipmap"></a> [backend\_pool\_ids\_zipmap](#output\_backend\_pool\_ids\_zipmap) | Map of backend pool name to a { name, id } object. |
 | <a name="output_frontend_ip_configurations"></a> [frontend\_ip\_configurations](#output\_frontend\_ip\_configurations) | Frontend ip configurations as returned by Azure (names, ids, private ip when a private frontend exists). |

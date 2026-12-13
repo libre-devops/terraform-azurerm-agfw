@@ -308,14 +308,6 @@ resource "azurerm_application_gateway" "this" {
       sni_name                             = backend_http_settings.value.sni_name
       sni_validation_enabled               = backend_http_settings.value.sni_validation_enabled
 
-      dynamic "authentication_certificate" {
-        for_each = backend_http_settings.value.authentication_certificate_names
-
-        content {
-          name = authentication_certificate.value
-        }
-      }
-
       dynamic "connection_draining" {
         for_each = backend_http_settings.value.connection_draining != null ? [backend_http_settings.value.connection_draining] : []
 
@@ -516,15 +508,6 @@ resource "azurerm_application_gateway" "this" {
           disabled_protocols   = ssl_policy.value.disabled_protocols
         }
       }
-    }
-  }
-
-  dynamic "authentication_certificate" {
-    for_each = var.authentication_certificates
-
-    content {
-      name = authentication_certificate.key
-      data = authentication_certificate.value.data
     }
   }
 

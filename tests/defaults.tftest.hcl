@@ -264,3 +264,44 @@ run "rejects_incompatible_probe_pick_host" {
 
   expect_failures = [var.backend_http_settings, check.listeners_prefer_tls]
 }
+
+# azurerm 5 removed the gateway's authentication_certificate. The 4.x inputs stay declared only so
+# that a value fails the plan rather than quietly planning the certificates away.
+run "rejects_the_4x_authentication_certificates" {
+  command = plan
+
+  variables {
+    authentication_certificates = { "backend" = { data = "bm90LWEtcmVhbC1jZXI=" } }
+  }
+
+  expect_failures = [var.authentication_certificates, check.listeners_prefer_tls]
+}
+
+run "rejects_the_4x_backend_authentication_certificate_names" {
+  command = plan
+
+  variables {
+    backend_http_settings = {
+      "app-https" = { authentication_certificate_names = ["backend"] }
+    }
+  }
+
+  expect_failures = [var.backend_http_settings, check.listeners_prefer_tls]
+}
+
+# azurerm 5 defaults file_upload_enforcement to true (as Azure does) instead of leaving it computed,
+# so a policy that has it off must say so; false must reach the policy.
+run "file_upload_enforcement_can_be_turned_off" {
+  command = plan
+
+  expect_failures = [check.listeners_prefer_tls]
+
+  variables {
+    waf_policy = { policy_settings = { file_upload_enforcement = false } }
+  }
+
+  assert {
+    condition     = azurerm_web_application_firewall_policy.this[0].policy_settings[0].file_upload_enforcement == false
+    error_message = "waf_policy.policy_settings.file_upload_enforcement = false should reach the WAF policy."
+  }
+}

@@ -57,7 +57,7 @@ group is passed by id and parsed.
 ```hcl
 module "agfw" {
   source  = "libre-devops/agfw/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -96,6 +96,24 @@ module "agfw" {
   }
 }
 ```
+
+## Upgrading from 4.x
+
+Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 registers no resource
+providers by default, so the calling stack's provider block should list what it needs, for example
+`resource_providers_to_register = ["Microsoft.Network"]`.
+
+azurerm 5 removed the gateway's v1-style `authentication_certificate`, both the top-level block and
+the one inside `backend_http_settings`. The module's `authentication_certificates` input and
+`backend_http_settings[*].authentication_certificate_names` are still declared, but only to fail the
+plan with a message when set, rather than quietly planning the certificates away. v2 gateways
+validate backends with trusted root certificates: use `trusted_root_certificates` and
+`backend_http_settings[*].trusted_root_certificate_names`.
+
+azurerm 5 also gives the WAF policy's `policy_settings.file_upload_enforcement` a default of `true`
+where 4.x left it to Azure. Azure's own default is `true`, so the module still leaves it unset by
+default; a policy that has file upload enforcement off must now set
+`waf_policy.policy_settings.file_upload_enforcement = false`, or the plan turns it on.
 
 ## Examples
 
