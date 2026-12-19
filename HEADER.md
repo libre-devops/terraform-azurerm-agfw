@@ -52,6 +52,11 @@ The public frontend takes a public ip by id (compose the
 an optional private frontend pins a static address on the gateway's dedicated subnet. The resource
 group is passed by id and parsed.
 
+Azure takes only a user-assigned identity on an Application Gateway, so the gateway has no
+identity unless `identity = { type = "UserAssigned", identity_ids = [...] }` is set; one is
+required to read Key Vault certificates through `key_vault_secret_id`. `SystemAssigned` is refused
+at plan.
+
 ## Usage
 
 ```hcl
@@ -96,6 +101,23 @@ module "agfw" {
   }
 }
 ```
+
+## Upgrading from 5.0.x to 5.1.0
+
+The gateway identity takes the same input shape as every other libre-devops module. Nothing
+changes for a gateway that leaves `identity` unset: it still has no identity, and the plan shows no
+change to it.
+
+- `identity.type` is now required when `identity` is set; it no longer defaults to
+  `UserAssigned`. A gateway that set only `identity_ids` keeps its identity with:
+
+  ```hcl
+  identity = { type = "UserAssigned", identity_ids = [module.identity.ids["id-ldo-uks-prd-001"]] }
+  ```
+
+- `identity = { type = "None" }` is accepted and means no identity, the same as leaving it unset.
+- 5.1.0 checks at plan time what Azure refused at apply: `identity.type` must be `None` or
+  `UserAssigned`, and `identity_ids` is required for `UserAssigned` and not allowed for `None`.
 
 ## Upgrading from 4.x
 

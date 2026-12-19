@@ -52,6 +52,11 @@ The public frontend takes a public ip by id (compose the
 an optional private frontend pins a static address on the gateway's dedicated subnet. The resource
 group is passed by id and parsed.
 
+Azure takes only a user-assigned identity on an Application Gateway, so the gateway has no
+identity unless `identity = { type = "UserAssigned", identity_ids = [...] }` is set; one is
+required to read Key Vault certificates through `key_vault_secret_id`. `SystemAssigned` is refused
+at plan.
+
 ## Usage
 
 ```hcl
@@ -96,6 +101,23 @@ module "agfw" {
   }
 }
 ```
+
+## Upgrading from 5.0.x to 5.1.0
+
+The gateway identity takes the same input shape as every other libre-devops module. Nothing
+changes for a gateway that leaves `identity` unset: it still has no identity, and the plan shows no
+change to it.
+
+- `identity.type` is now required when `identity` is set; it no longer defaults to
+  `UserAssigned`. A gateway that set only `identity_ids` keeps its identity with:
+
+  ```hcl
+  identity = { type = "UserAssigned", identity_ids = [module.identity.ids["id-ldo-uks-prd-001"]] }
+  ```
+
+- `identity = { type = "None" }` is accepted and means no identity, the same as leaving it unset.
+- 5.1.0 checks at plan time what Azure refused at apply: `identity.type` must be `None` or
+  `UserAssigned`, and `identity_ids` is required for `UserAssigned` and not allowed for `None`.
 
 ## Upgrading from 4.x
 
@@ -200,7 +222,7 @@ No modules.
 | <a name="input_gateway_subnet_id"></a> [gateway\_subnet\_id](#input\_gateway\_subnet\_id) | Subnet the gateway lives in (a dedicated subnet; nothing else may share it). | `string` | n/a | yes |
 | <a name="input_global_buffering"></a> [global\_buffering](#input\_global\_buffering) | Gateway-wide request and response buffering toggles. | <pre>object({<br/>    request_buffering_enabled  = optional(bool, true)<br/>    response_buffering_enabled = optional(bool, true)<br/>  })</pre> | `null` | no |
 | <a name="input_http2_enabled"></a> [http2\_enabled](#input\_http2\_enabled) | Whether HTTP/2 is enabled on the frontends. | `bool` | `true` | no |
-| <a name="input_identity"></a> [identity](#input\_identity) | Managed identity for the gateway (a user-assigned identity is required to read Key Vault certificates via key\_vault\_secret\_id). | <pre>object({<br/>    type         = optional(string, "UserAssigned")<br/>    identity_ids = optional(list(string))<br/>  })</pre> | `null` | no |
+| <a name="input_identity"></a> [identity](#input\_identity) | Managed identity for the gateway. Azure takes only a user-assigned identity on an Application<br/>Gateway, so there is no default identity: unset (or { type = "None" }) means none, and<br/>{ type = "UserAssigned", identity\_ids = [...] } sets one. SystemAssigned is refused. A<br/>user-assigned identity is required to read Key Vault certificates via key\_vault\_secret\_id. | <pre>object({<br/>    type         = string<br/>    identity_ids = optional(list(string))<br/>  })</pre> | `null` | no |
 | <a name="input_listeners"></a> [listeners](#input\_listeners) | HTTP(S) listeners keyed by listener name. frontend picks "public" (default) or "private" (needs<br/>private\_frontend). The frontend port block is derived from port automatically. protocol is an<br/>explicit choice, no default: Https requires ssl\_certificate\_key (or ssl\_certificate\_name for a<br/>certificate managed elsewhere), and Http is flagged by a check as a TLS nudge. | <pre>map(object({<br/>    port                 = number<br/>    protocol             = string<br/>    frontend             = optional(string, "public")<br/>    host_name            = optional(string)<br/>    host_names           = optional(list(string))<br/>    require_sni          = optional(bool)<br/>    ssl_certificate_key  = optional(string)<br/>    ssl_certificate_name = optional(string)<br/>    ssl_profile_key      = optional(string)<br/>    firewall_policy_id   = optional(string)<br/>    custom_error_configurations = optional(list(object({<br/>      status_code           = string<br/>      custom_error_page_url = string<br/>    })), [])<br/>  }))</pre> | `{}` | no |
 | <a name="input_location"></a> [location](#input\_location) | Azure region for the gateway. | `string` | n/a | yes |
 | <a name="input_name"></a> [name](#input\_name) | Name of the application gateway (agw-ldo-uks-prd-001). | `string` | n/a | yes |

@@ -9,6 +9,10 @@ locals {
   rg                  = provider::azurerm::parse_resource_id(var.resource_group_id)
   resource_group_name = local.rg.resource_group_name
 
+  # No identity unless the caller sets a user-assigned one (Azure takes no system-assigned identity
+  # on an Application Gateway): type "None" means none.
+  identity = var.identity == null ? null : var.identity.type == "None" ? null : var.identity
+
   # Fixed component names inside the gateway; only externally referenced things need caller names.
   gateway_ip_configuration_name = "gateway-ip-config"
   frontend_names                = { public = "public-frontend", private = "private-frontend" }
@@ -223,7 +227,7 @@ resource "azurerm_application_gateway" "this" {
   }
 
   dynamic "identity" {
-    for_each = var.identity != null ? [var.identity] : []
+    for_each = local.identity == null ? [] : [local.identity]
 
     content {
       type         = identity.value.type

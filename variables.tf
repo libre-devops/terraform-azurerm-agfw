@@ -137,12 +137,29 @@ variable "http2_enabled" {
 }
 
 variable "identity" {
-  description = "Managed identity for the gateway (a user-assigned identity is required to read Key Vault certificates via key_vault_secret_id)."
+  description = <<-EOT
+    Managed identity for the gateway. Azure takes only a user-assigned identity on an Application
+    Gateway, so there is no default identity: unset (or { type = "None" }) means none, and
+    { type = "UserAssigned", identity_ids = [...] } sets one. SystemAssigned is refused. A
+    user-assigned identity is required to read Key Vault certificates via key_vault_secret_id.
+  EOT
   type = object({
-    type         = optional(string, "UserAssigned")
+    type         = string
     identity_ids = optional(list(string))
   })
   default = null
+
+  validation {
+    condition     = var.identity == null || contains(["None", "UserAssigned"], try(var.identity.type, ""))
+    error_message = "identity.type must be None or UserAssigned: Azure takes only a user-assigned identity on an Application Gateway, so SystemAssigned is refused and there is no default identity."
+  }
+
+  validation {
+    condition = var.identity == null ? true : (
+      strcontains(try(var.identity.type, ""), "UserAssigned") ? length(coalesce(try(var.identity.identity_ids, null), [])) > 0 : length(coalesce(try(var.identity.identity_ids, null), [])) == 0
+    )
+    error_message = "identity_ids is required for a UserAssigned identity type and not allowed for None."
+  }
 }
 
 variable "listeners" {

@@ -305,3 +305,68 @@ run "file_upload_enforcement_can_be_turned_off" {
     error_message = "waf_policy.policy_settings.file_upload_enforcement = false should reach the WAF policy."
   }
 }
+
+# Azure takes only a user-assigned identity on an Application Gateway, so unset means none.
+run "identity_unset_gives_none" {
+  command = plan
+
+  expect_failures = [check.listeners_prefer_tls]
+
+  assert {
+    condition     = length(azurerm_application_gateway.this.identity) == 0
+    error_message = "An unset identity should leave the gateway with no identity block."
+  }
+}
+
+run "identity_none_gives_none" {
+  command = plan
+
+  expect_failures = [check.listeners_prefer_tls]
+
+  variables {
+    identity = { type = "None" }
+  }
+
+  assert {
+    condition     = length(azurerm_application_gateway.this.identity) == 0
+    error_message = "identity = { type = \"None\" } should leave the gateway with no identity block."
+  }
+}
+
+run "user_assigned_identity_passes_through" {
+  command = plan
+
+  expect_failures = [check.listeners_prefer_tls]
+
+  variables {
+    identity = {
+      type         = "UserAssigned"
+      identity_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-ldo-uks-tst-01"]
+    }
+  }
+
+  assert {
+    condition     = azurerm_application_gateway.this.identity[0].type == "UserAssigned" && length(azurerm_application_gateway.this.identity[0].identity_ids) == 1
+    error_message = "A UserAssigned identity and its identity_ids should pass through."
+  }
+}
+
+run "rejects_system_assigned_identity" {
+  command = plan
+
+  variables {
+    identity = { type = "SystemAssigned" }
+  }
+
+  expect_failures = [var.identity, check.listeners_prefer_tls]
+}
+
+run "rejects_user_assigned_without_identity_ids" {
+  command = plan
+
+  variables {
+    identity = { type = "UserAssigned" }
+  }
+
+  expect_failures = [var.identity, check.listeners_prefer_tls]
+}
