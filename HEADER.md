@@ -145,6 +145,29 @@ default; a policy that has file upload enforcement off must now set
   frontend, custom probes, connection draining, rewrite sets, redirects, path-based routing, and a
   tuned WAF policy (overrides, exclusions, rate limiting, geo blocking, log scrubbing).
 
+## Terraform policy
+
+[`policies`](./policies) holds [Terraform policies](https://developer.hashicorp.com/terraform/policy) for
+the resources this module manages. In an HCP Terraform or Terraform Enterprise policy set they check
+every plan, whichever module or resource block a resource comes from.
+
+| Policy | Resource | What it asks for |
+|--------|----------|------------------|
+| `firewall_tier` | `azurerm_application_gateway` | Set name and tier to WAF_v2 in sku, so that a web application firewall can inspect the requests. Ignore this if another firewall, such as Azure Front Door's, already does. |
+| `tls_1_2_or_later` | `azurerm_application_gateway` | In `ssl_policy`, set `policy_type` to Predefined and `policy_name` to AppGwSslPolicy20220101, or `policy_type` to CustomV2 and `min_protocol_version` to TLSv1_2, so that clients cannot use TLS 1.0 or 1.1. |
+| `http_only_redirects` | `azurerm_application_gateway` | Set protocol to Https on the `http_listener`, or give its `request_routing_rule` a `redirect_configuration_name`, so that no traffic is served in plain text. Ignore this in a test without a certificate, or if every path in the listener's `url_path_map` redirects. |
+| `blocks_attacks` | `azurerm_web_application_firewall_policy` | Set enabled to true in `policy_settings`, or the firewall does nothing. Set mode to Prevention in `policy_settings`, so that attacks are blocked and not only logged. Ignore this while you are tuning the rules in Detection mode. |
+| `request_body_inspected` | `azurerm_web_application_firewall_policy` | Set `request_body_check` to true in `policy_settings`, so that an attack inside a request body is found as well. |
+| `microsoft_default_rule_set` | `azurerm_web_application_firewall_policy` | Give `managed_rules` a `managed_rule_set` of type Microsoft_DefaultRuleSet, because the OWASP rule sets are legacy. |
+| `bot_rule_set` | `azurerm_web_application_firewall_policy` | Give `managed_rules` a `managed_rule_set` of type Microsoft_BotManagerRuleSet, so that requests from known bad bots can be blocked. |
+
+They warn and never stop a run, and the module works the same without them. To use them, copy the
+folder at a release tag into the repository behind your policy set, and raise `enforcement_level` on
+the ones that should stop a run. They need Terraform 1.17 or later. `just policy` checks them with
+[`tfpolicy`](https://developer.hashicorp.com/terraform/policy/install), and the
+[Terraform policy standards](https://libredevops.org/docs/documents/terraform-policy-standards) say how
+they are written.
+
 ## Developing
 
 Local work needs **PowerShell 7+** and **[`just`](https://github.com/casey/just)**, because the recipes
@@ -154,10 +177,10 @@ just with `brew install just`, or `uv tool add rust-just` then `uv run just <rec
 
 Run `just` to list recipes: `just update-ldo-pwsh` (install or force-update LibreDevOpsHelpers from
 PSGallery), `just validate`, `just scan` (Trivy only), `just pwsh-analyze` (PSScriptAnalyzer only),
-`just plan`, `just apply`, `just destroy`, `just e2e`, `just test`, and `just docs` (the
-plan/apply/destroy recipes mirror the action, including the storage firewall dance; `just e2e`
-applies an example then always destroys it, defaulting to `minimal`, so nothing is left running).
-Releasing is also `just`:
+`just plan`, `just apply`, `just destroy`, `just e2e`, `just test`, `just policy` (the Terraform
+policies and their tests; needs tfpolicy), and `just docs` (the plan/apply/destroy recipes mirror
+the action, including the storage firewall dance; `just e2e` applies an example then always
+destroys it, defaulting to `minimal`, so nothing is left running). Releasing is also `just`:
 `just increment-release [patch|minor|major]` bumps, tags, and publishes a GitHub release, and the
 Terraform Registry picks up the tag.
 
