@@ -15,7 +15,7 @@ resource_policy "azurerm_application_gateway" "firewall_tier" {
 
   enforce {
     condition     = core::anytrue([for sku in attrs.sku : sku.tier == "WAF_v2"])
-    error_message = "Set name and tier to WAF_v2 in sku, so that a web application firewall can inspect the requests. Ignore this if another firewall, such as Azure Front Door's, already does."
+    error_message = "Set name and tier to WAF_v2 in sku, and firewall_policy_id to a firewall policy, which Azure requires in that tier, so that a web application firewall can inspect the requests. Ignore this if another firewall, such as Azure Front Door's, already does."
   }
 }
 
@@ -24,22 +24,23 @@ resource_policy "azurerm_application_gateway" "tls_1_2_or_later" {
 
   locals {
     # No ssl_policy block is fine: Azure then applies AppGwSslPolicy20220101. The blocks inside
-    # ssl_profile override the gateway's policy for the listeners that use them.
-    tls_policies = core::concat(attrs.ssl_policy, core::flatten([for profile in attrs.ssl_profile : profile.ssl_policy]))
+    # ssl_profile override the gateway's policy for the listeners that use them. The lists are not joined,
+    # because the gateway's own is unknown in the plan when it is left out, and then all of them would be.
+    tls_policies = core::concat([attrs.ssl_policy], [for profile in attrs.ssl_profile : profile.ssl_policy])
   }
 
   enforce {
     # The provider sends only one of these: disabled_protocols if there are any, else policy_name for
     # Predefined, else min_protocol_version for Custom and CustomV2. The others are dropped.
-    condition = core::alltrue([
-      for tls in local.tls_policies : (
+    condition = core::alltrue([for policies in local.tls_policies : core::alltrue([
+      for tls in policies : (
         (tls.disabled_protocols != null ? core::length(tls.disabled_protocols) > 0 : false)
         ? core::contains(tls.disabled_protocols, "TLSv1_0") && core::contains(tls.disabled_protocols, "TLSv1_1")
         : tls.policy_type == "Predefined"
         ? tls.policy_name == "AppGwSslPolicy20220101" || tls.policy_name == "AppGwSslPolicy20220101S" || tls.policy_name == "AppGwSslPolicy20170401S"
         : (tls.policy_type == "Custom" || tls.policy_type == "CustomV2") && (tls.min_protocol_version == "TLSv1_2" || tls.min_protocol_version == "TLSv1_3")
       )
-    ])
+    ])])
     error_message = "In ssl_policy, set policy_type to Predefined and policy_name to AppGwSslPolicy20220101, or policy_type to CustomV2 and min_protocol_version to TLSv1_2, so that clients cannot use TLS 1.0 or 1.1."
   }
 }
@@ -52,8 +53,9 @@ resource_policy "azurerm_application_gateway" "http_only_redirects" {
   }
 
   enforce {
+    # A name that is left out is planned as an empty string. core::compact drops that and null.
     condition = core::alltrue([
-      for rule in attrs.request_routing_rule : rule.redirect_configuration_name != null
+      for rule in attrs.request_routing_rule : core::length(core::compact([rule.redirect_configuration_name])) > 0
       if core::contains(local.http_listeners, rule.http_listener_name)
     ])
     error_message = "Set protocol to Https on the http_listener, or give its request_routing_rule a redirect_configuration_name, so that no traffic is served in plain text. Ignore this in a test without a certificate, or if every path in the listener's url_path_map redirects."
@@ -90,7 +92,7 @@ resource_policy "azurerm_web_application_firewall_policy" "microsoft_default_rul
     condition = core::anytrue(core::flatten([
       for rules in attrs.managed_rules : [for set in rules.managed_rule_set : set.type == "Microsoft_DefaultRuleSet"]
     ]))
-    error_message = "Give managed_rules a managed_rule_set of type Microsoft_DefaultRuleSet, because the OWASP rule sets are legacy."
+    error_message = "In managed_rules, replace the managed_rule_set of type OWASP with one of type Microsoft_DefaultRuleSet and version 2.2, because the OWASP rule sets are legacy."
   }
 }
 

@@ -153,12 +153,12 @@ every plan, whichever module or resource block a resource comes from.
 
 | Policy | Resource | What it asks for |
 |--------|----------|------------------|
-| `firewall_tier` | `azurerm_application_gateway` | Set name and tier to WAF_v2 in sku, so that a web application firewall can inspect the requests. Ignore this if another firewall, such as Azure Front Door's, already does. |
+| `firewall_tier` | `azurerm_application_gateway` | Set name and tier to WAF_v2 in sku, and `firewall_policy_id` to a firewall policy, which Azure requires in that tier, so that a web application firewall can inspect the requests. Ignore this if another firewall, such as Azure Front Door's, already does. |
 | `tls_1_2_or_later` | `azurerm_application_gateway` | In `ssl_policy`, set `policy_type` to Predefined and `policy_name` to AppGwSslPolicy20220101, or `policy_type` to CustomV2 and `min_protocol_version` to TLSv1_2, so that clients cannot use TLS 1.0 or 1.1. |
 | `http_only_redirects` | `azurerm_application_gateway` | Set protocol to Https on the `http_listener`, or give its `request_routing_rule` a `redirect_configuration_name`, so that no traffic is served in plain text. Ignore this in a test without a certificate, or if every path in the listener's `url_path_map` redirects. |
 | `blocks_attacks` | `azurerm_web_application_firewall_policy` | Set enabled to true in `policy_settings`, or the firewall does nothing. Set mode to Prevention in `policy_settings`, so that attacks are blocked and not only logged. Ignore this while you are tuning the rules in Detection mode. |
 | `request_body_inspected` | `azurerm_web_application_firewall_policy` | Set `request_body_check` to true in `policy_settings`, so that an attack inside a request body is found as well. |
-| `microsoft_default_rule_set` | `azurerm_web_application_firewall_policy` | Give `managed_rules` a `managed_rule_set` of type Microsoft_DefaultRuleSet, because the OWASP rule sets are legacy. |
+| `microsoft_default_rule_set` | `azurerm_web_application_firewall_policy` | In `managed_rules`, replace the `managed_rule_set` of type OWASP with one of type Microsoft_DefaultRuleSet and version 2.2, because the OWASP rule sets are legacy. |
 | `bot_rule_set` | `azurerm_web_application_firewall_policy` | Give `managed_rules` a `managed_rule_set` of type Microsoft_BotManagerRuleSet, so that requests from known bad bots can be blocked. |
 
 They warn and never stop a run, and the module works the same without them. To use them, copy the

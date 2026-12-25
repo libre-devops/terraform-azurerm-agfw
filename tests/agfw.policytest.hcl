@@ -14,7 +14,7 @@ resource "azurerm_application_gateway" "module_defaults" {
       { name = "web-http", protocol = "Http" },
     ]
     request_routing_rule = [
-      { http_listener_name = "web-https", redirect_configuration_name = null },
+      { http_listener_name = "web-https", redirect_configuration_name = "" },
       { http_listener_name = "web-http", redirect_configuration_name = "to-https" },
     ]
   }
@@ -27,7 +27,7 @@ resource "azurerm_application_gateway" "tls_policy_left_out" {
     ssl_policy           = []
     ssl_profile          = [{ ssl_policy = [] }]
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -41,7 +41,7 @@ resource "azurerm_application_gateway" "other_modern_tls_policies" {
       { ssl_policy = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20170401S", min_protocol_version = null, disabled_protocols = null }] },
     ]
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -52,7 +52,7 @@ resource "azurerm_application_gateway" "no_firewall" {
     ssl_policy           = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20220101", min_protocol_version = null, disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -63,7 +63,7 @@ resource "azurerm_application_gateway" "old_predefined_tls_policy" {
     ssl_policy           = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20170401", min_protocol_version = null, disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -74,7 +74,7 @@ resource "azurerm_application_gateway" "custom_policy_with_tls_1_1" {
     ssl_policy           = [{ policy_type = "Custom", policy_name = null, min_protocol_version = "TLSv1_1", disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -85,7 +85,7 @@ resource "azurerm_application_gateway" "tls_policy_with_no_minimum" {
     ssl_policy           = [{ policy_type = null, policy_name = null, min_protocol_version = null, disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -96,7 +96,7 @@ resource "azurerm_application_gateway" "old_protocols_disabled" {
     ssl_policy           = [{ policy_type = null, policy_name = null, min_protocol_version = null, disabled_protocols = ["TLSv1_0", "TLSv1_1"] }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -108,7 +108,7 @@ resource "azurerm_application_gateway" "only_one_old_protocol_disabled" {
     ssl_policy           = [{ policy_type = null, policy_name = null, min_protocol_version = null, disabled_protocols = ["TLSv1_0"] }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -120,7 +120,7 @@ resource "azurerm_application_gateway" "only_tls_1_1_disabled" {
     ssl_policy           = [{ policy_type = null, policy_name = null, min_protocol_version = null, disabled_protocols = ["TLSv1_1"] }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -132,7 +132,7 @@ resource "azurerm_application_gateway" "minimum_ignored_by_predefined" {
     ssl_policy           = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20150501", min_protocol_version = "TLSv1_2", disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -144,7 +144,7 @@ resource "azurerm_application_gateway" "name_ignored_by_custom" {
     ssl_policy           = [{ policy_type = "Custom", policy_name = "AppGwSslPolicy20220101", min_protocol_version = "TLSv1_0", disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -156,7 +156,7 @@ resource "azurerm_application_gateway" "minimum_without_a_type" {
     ssl_policy           = [{ policy_type = null, policy_name = null, min_protocol_version = "TLSv1_2", disabled_protocols = [] }]
     ssl_profile          = []
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -168,7 +168,7 @@ resource "azurerm_application_gateway" "old_tls_in_a_profile" {
     ssl_policy           = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20220101", min_protocol_version = null, disabled_protocols = null }]
     ssl_profile          = [{ ssl_policy = [{ policy_type = "Custom", policy_name = null, min_protocol_version = "TLSv1_0", disabled_protocols = null }] }]
     http_listener        = [{ name = "web-https", protocol = "Https" }]
-    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-https", redirect_configuration_name = "" }]
   }
 }
 
@@ -180,7 +180,7 @@ resource "azurerm_application_gateway" "served_over_http" {
     ssl_policy           = [{ policy_type = "Predefined", policy_name = "AppGwSslPolicy20220101", min_protocol_version = null, disabled_protocols = null }]
     ssl_profile          = []
     http_listener        = [{ name = "web-http", protocol = "Http" }]
-    request_routing_rule = [{ http_listener_name = "web-http", redirect_configuration_name = null }]
+    request_routing_rule = [{ http_listener_name = "web-http", redirect_configuration_name = "" }]
   }
 }
 
